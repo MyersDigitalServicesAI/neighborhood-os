@@ -30,19 +30,21 @@ test('the author chooses how far a post travels, and each feed shows only what i
   const nearby = await call('ava','create_post',{kind:'sale',title:'Nearby snow blower',body:'Runs well.',price:'80',reach:'nearby'});
   await legacy(db,nearby.id,'nearby');
   const region = await call('ava','create_post',{kind:'event',title:'Regional seed swap',body:'Everyone welcome.',when:new Date(Date.now()+86400000).toISOString(),place:'Public square',reach:'region'});
+  // Events don't appear in the main feed; a regional discussion stands in for them in the feed checks below.
+  await call('ava','create_post',{kind:'discussion',title:'Regional garden talk',body:'Everyone welcome.',reach:'region'});
 
   for (const scope of [undefined,'nearby','region']) {
     const mine = await titles('ava',{scope});
-    assert.ok(['Only for Old Brooklyn','Nearby snow blower','Regional seed swap'].every((t)=>mine.includes(t)),'own neighborhood sees everything at scope '+scope);
+    assert.ok(['Only for Old Brooklyn','Nearby snow blower','Regional garden talk'].every((t)=>mine.includes(t)),'own neighborhood sees everything at scope '+scope);
   }
   // Taylor is in Parma, which is linked to Old Brooklyn.
   assert.deepEqual(await titles('taylor',{}),[]);
-  assert.deepEqual((await titles('taylor',{scope:'nearby'})).sort(),['Nearby snow blower','Regional seed swap']);
-  assert.deepEqual((await titles('taylor',{scope:'region'})).sort(),['Nearby snow blower','Regional seed swap']);
+  assert.deepEqual((await titles('taylor',{scope:'nearby'})).sort(),['Nearby snow blower','Regional garden talk']);
+  assert.deepEqual((await titles('taylor',{scope:'region'})).sort(),['Nearby snow blower','Regional garden talk']);
   assert.deepEqual(await titles('taylor',{scope:'nearby',kind:'sale'}),['Nearby snow blower']);
   // Gwen is in Glenville, across the city.
   assert.deepEqual(await titles('new',{scope:'nearby'}),[]);
-  assert.deepEqual(await titles('new',{scope:'region'}),['Regional seed swap']);
+  assert.deepEqual(await titles('new',{scope:'region'}),['Regional garden talk']);
 
   const seen = await call('taylor','post',{id:nearby.id});
   assert.deepEqual([seen.area,seen.local,seen.reach],['Old Brooklyn',false,'nearby']);
@@ -74,7 +76,7 @@ test('any member can open a profile and message, while business pages open only 
   const thread = await call('new','message',{peer:actors.ava,body:'Is the seed swap indoors?'});
   await call('ava','message',{id:thread.id,body:'Yes, in the hall.'});
   assert.equal((await call('new','thread',{id:thread.id})).messages.length,2);
-  assert.deepEqual((await call('new','feed',{author:actors.ava})).map((p)=>p.title),['Regional seed swap']);
+  assert.deepEqual((await call('new','feed',{author:actors.ava})).map((p)=>p.title),['Regional garden talk','Regional seed swap']);
 
   await call('luis','delete_post',{id:(await call('luis','feed',{kind:'offer'}))[0].id});
   await call('luis','create_post',{kind:'offer',business,title:'Regional estimate week',body:'Free estimates across the county.',reach:'region'});

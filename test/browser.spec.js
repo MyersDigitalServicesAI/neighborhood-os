@@ -151,8 +151,9 @@ test('photo listing, thanks, poll, RSVP, safety alert, search, and verify-then-d
   await page.getByRole('link',{name:'Which night works for a block meetup?'}).click();
   await page.getByRole('button',{name:/Thursday/}).click();
   await expect(page.getByText('1 vote · You can change your vote')).toBeVisible();
-  await page.goto('/#feed/event');
-  await page.getByRole('link',{name:'Saturday trail cleanup at Brookside'}).click();
+  await page.goto('/#guide');
+  await expect(page.locator('#guide-events')).toBeVisible();
+  await page.getByRole('link',{name:/Saturday trail cleanup at Brookside/}).click();
   await page.getByRole('button',{name:'I’m going · 0'}).click();
   await expect(page.getByRole('button',{name:'You’re going · 1'})).toBeVisible();
 
@@ -491,7 +492,8 @@ test('neighbors browse events across the city and new events are shared citywide
 
   // Cross-community visibility is covered in test/citywide.test.js; here a neighbor browses the page itself.
   await login(page,'jamal');
-  await page.locator('.feed-top').getByRole('link',{name:'Events'}).click();
+  await page.locator('.feed-top').getByRole('link',{name:'Guide & events'}).click();
+  await page.locator('#guide-events').getByRole('link',{name:'See all events'}).click();
   await expect(page.getByRole('heading',{name:'Events across the city'})).toBeVisible();
   const market = page.locator('.event-row',{hasText:'Pearl Road holiday market'});
   await expect(market).toContainText('Old Brooklyn');

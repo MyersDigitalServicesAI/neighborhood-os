@@ -82,26 +82,12 @@ test('events that name their neighborhood land there, and County library events 
   assert.deepEqual(pickCounty(null),[]);
 });
 
-test('one “Today across Cleveland” post a day lists today’s shared events, is pinned for everyone and replaces yesterday’s',async()=>{
+test('the daily roundup no longer posts and takes down any roundup left pinned',async()=>{
   await db.query("insert into neighborhood.posts(author_id,area_id,kind,reach,title,body,source_url,pinned_at,pinned_until) values($1,'downtown','discussion','members','Old roundup','Yesterday.','https://nabora.us/#events?day=2000-01-01',now() - interval '1 day',now() + interval '1 hour')",[actors.rina]);
-  assert.deepEqual(await importEvents(db,{ op:'roundup' }),{ roundup:'none' },'no events today, no post');
-  assert.ok(!(await call('taylor','pinned',{scope:'region'})).some((p)=>p.title==='Old roundup'),'yesterday’s roundup comes down even on a quiet day');
-
-  const soon = "now() + interval '1 second'";
-  await db.query(`insert into neighborhood.posts(author_id,area_id,kind,reach,title,body,event_at) values
-    ($1,'old-brooklyn','event','region','Tree lighting','Lights on.',${soon}),
-    ($1,'parma','event','members','Cookie swap','Bring a dozen.',${soon}),
-    ($1,'old-brooklyn','event','area','Private block party','Just us.',${soon})`,[actors.ava]);
-  const posted = await importEvents(db,{ op:'roundup' });
-  assert.deepEqual(posted,{ roundup:'posted', events:2 });
-  const [roundup] = (await call('taylor','pinned',{scope:'region'})).filter((p)=>p.title.startsWith('Today across Cleveland'));
-  assert.ok(roundup,'pinned for a member in another neighborhood');
-  assert.match(roundup.body,/Tree lighting \(Old Brooklyn\)/);
-  assert.match(roundup.body,/Cookie swap \(Parma\)/);
-  assert.doesNotMatch(roundup.body,/Private block party/,'neighborhood-only events stay out');
-  assert.equal(roundup.reach,'members');
-  assert.deepEqual(await importEvents(db,{ op:'roundup' }),{ roundup:'exists' },'once a day');
-  assert.ok(!JSON.stringify(await publicEvents(db)).includes('Today across Cleveland'));
+  await db.query("insert into neighborhood.posts(author_id,area_id,kind,reach,title,body,event_at) values($1,'parma','event','members','Cookie swap','Bring a dozen.',now() + interval '1 second')",[actors.ava]);
+  assert.deepEqual(await importEvents(db,{ op:'roundup' }),{ roundup:'retired' });
+  assert.ok(!(await call('taylor','pinned',{scope:'region'})).some((p)=>p.title==='Old roundup'),'a roundup left pinned comes down');
+  assert.equal((await db.query("select count(*)::int n from neighborhood.posts where title like 'Today across Cleveland%'")).rows[0].n,0,'nothing new is posted');
 });
 
 test('members can only reach the new layer through the app entry point',async()=>{
