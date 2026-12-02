@@ -17,7 +17,7 @@ const notice = document.querySelector('#notice');
 const authRoutes = new Set(['login','signup','recover','link-expired','reset-password']);
 const guarded = new Set(['feed','requests','new','post','directory','business','business-new','business-edit','inbox','thread',
   'compose','account','manage','my-reviews','moderation','market','notifications','search','neighbor','map','admin','host','host-session','guide','events','flyers','flyer','roster','team-message','question']);
-const feedKinds = new Set(['discussion','event','alert','lost','poll','offer']);
+const feedKinds = new Set(['discussion','alert','lost','poll','offer']);
 let config = {configured:false,signups:false,billing:false,local:false};
 let context = null;
 let version = 0;
@@ -231,6 +231,7 @@ async function render() {
       case 'requests':
       case 'feed':
       case '': {
+        if (arg === 'event') return go('events');
         page = key === 'requests' ? 'requests' : 'feed';
         const kind = page === 'requests' ? 'request' : feedKinds.has(arg) ? arg : '';
         const [items,alerts,pinned] = await Promise.all([rpc('feed',{kind,scope}),kind ? [] : rpc('feed',{kind:'alert',fresh:'1',scope:scope==='region'?'nearby':scope}),
@@ -243,7 +244,7 @@ async function render() {
         content = view.mapView(area);
         break;
       case 'events': {
-        page = 'events';
+        page = 'guide';
         const pick = (name,allowed) => allowed.includes(params.get(name)) ? params.get(name) : '';
         content = view.eventsView(await rpc('events',{area:params.get('area') ?? '',when:pick('when',['today','tomorrow','week','weekend']),
           cat:pick('cat',view.eventCategories.map(([key])=>key)),miles:pick('miles',['1','3','5','10']),
@@ -252,7 +253,8 @@ async function render() {
       }
       case 'guide': {
         page = 'guide';
-        content = view.guideView(await rpc('guide',{area:arg}),context.areas,member.area_id,context.canEditGuide);
+        const [guide,events] = await Promise.all([rpc('guide',{area:arg}),rpc('events',{area:arg || member.area_id})]);
+        content = view.guideView(guide,context.areas,member.area_id,context.canEditGuide,(events.events ?? []).filter((e)=>e.area_id===(guide.area?.id ?? arg)).slice(0,5));
         break;
       }
       case 'market':

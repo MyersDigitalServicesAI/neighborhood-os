@@ -129,7 +129,7 @@ export function joinView(available,canJoin,invite = '',checkin = '') {
 }
 
 const navigation = [
-  ['feed','Neighborhood','home'],['events','Events','calendar'],['guide','Neighborhood guide','book'],['map','Map','pin'],['market','Marketplace','tag'],['requests','Service requests','brief'],['directory','Businesses','shop'],
+  ['feed','Neighborhood','home'],['guide','Guide & events','book'],['map','Map','pin'],['market','Marketplace','tag'],['requests','Service requests','brief'],['directory','Businesses','shop'],
   ['inbox','Messages','inbox'],['notifications','Notifications','bell'],['account','Account','user']
 ];
 const mobileNavigation = [['feed','Feed','home'],['market','Market','tag'],['directory','Businesses','shop'],['inbox','Messages','inbox'],['notifications','Alerts','bell']];
@@ -181,7 +181,7 @@ export function feedAside(area,member,context = {}) {
     (member.verified_at ? '' : '<section class="side-card"><span class="feature-icon pale">'+icon('lock',21)+'</span><h2>Get the verified tick.</h2><p>Confirm your address by postcard. It is deleted as soon as the card is mailed.</p><a class="text-link" href="#account">Verify my address '+icon('arrow',15)+'</a></section>')+
     '<section class="side-card"><span class="feature-icon pale">'+icon('shield',21)+'</span><h2>Trust starts here.</h2><p>Share firsthand experiences and disclose business affiliations. You can recommend or reply for free.</p><a class="text-link" href="#standards">Community standards '+icon('arrow',15)+'</a></section>';
 }
-const feedTabs = [['feed','','All'],['feed/discussion','discussion','Discussions'],['feed/event','event','Events'],['requests','request','Requests'],
+const feedTabs = [['feed','','All'],['feed/discussion','discussion','Discussions'],['requests','request','Requests'],
   ['feed/alert','alert','Safety'],['feed/lost','lost','Lost & found'],['feed/poll','poll','Polls'],['feed/offer','offer','Local business']];
 const createFor = { event:'event', alert:'alert', lost:'lost', poll:'poll', request:'request' };
 const scopeQuery = (scope) => scope ? '?in='+scope : '';
@@ -209,11 +209,11 @@ export function feedView(posts, area, selected, filter, alerts = [], scope = '',
   const create = 'new/'+(createFor[filter] ?? 'discussion');
   return (requests ?
     heading('ASK A NEIGHBOR','Service requests','Ask for help or recommend someone you’ve worked with.',action('Request a service','new/request','primary','plus'))+scopeBar(current,scope,area,nearby)+'<div class="feed-controls">'+tabs+'</div>' :
-    '<header class="feed-top"><div class="split"><h1>'+(scope==='neo'?'All of Nabora':'Your neighborhood')+'</h1><span class="feed-links"><a class="guide-link" href="#events">'+icon('calendar',16)+'Events</a><a class="guide-link" href="#guide">'+icon('book',16)+'Guide</a></span></div><p class="eyebrow">'+icon('pin',14)+esc(area)+' · NORTHEAST OHIO</p></header>'+composePrompt(name,area)+'<div id="push-nudge"></div>'+
+    '<header class="feed-top"><div class="split"><h1>'+(scope==='neo'?'All of Nabora':'Your neighborhood')+'</h1><span class="feed-links"><a class="guide-link" href="#guide">'+icon('book',16)+'Guide & events</a></span></div><p class="eyebrow">'+icon('pin',14)+esc(area)+' · NORTHEAST OHIO</p></header>'+composePrompt(name,area)+'<div id="push-nudge"></div>'+
     alerts.map((a)=>'<a class="alert-strip" href="#post/'+ref(a.id)+'">'+icon('alert',20)+'<span><strong>'+esc(a.title)+'</strong><small>Safety alert · '+esc(ago(a.created_at))+(a.place?' · '+esc(a.place):'')+'</small></span>'+icon('arrow',17)+'</a>').join('')+
     scopeBar(current,scope,area,nearby)+'<div class="feed-controls">'+tabs+'</div>')+
     (pinned.length ? '<section class="pinned" aria-label="Pinned posts"><h2 class="eyebrow">'+icon('pin',14)+'PINNED</h2><div class="cards">'+pinned.map(postCard).join('')+'</div></section>' : '')+
-    (shown.length || pinned.length ? '<div class="cards" id="feed-results">'+shown.map(postCard).join('')+'</div>' : blank(requests?'brief':'chat',requests?'No requests yet':filter?'Nothing here yet':'Say hello to your neighbors',requests?'Post the first service request for your neighborhood.':'Start a discussion, share an event, or ask for a recommendation.',
+    (shown.length || pinned.length ? '<div class="cards" id="feed-results">'+shown.map(postCard).join('')+'</div>' : blank(requests?'brief':'chat',requests?'No requests yet':filter?'Nothing here yet':'Say hello to your neighbors',requests?'Post the first service request for your neighborhood.':'Start a discussion, share local news, or ask for a recommendation.',
       action(requests?'Create a request':'Create a post',create,'outline','plus')))+
     (posts.length === 25 ? pager('feed-more',posts.at(-1),hidden('kind',filter)+hidden('scope',feedScope(scope))):'');
 }
@@ -791,7 +791,7 @@ function foodItem(f,canEdit) {
           button('Send claim','outline'))+'</details>')+
     '<p class="guide-source">'+(f.claimed?'Kept up to date by the grower':'Source: '+esc(f.source.replace(/^https:\/\/(www\.)?([^/]+).*$/,'$2')))+'</p></article>';
 }
-export function guideView(guide,areas,home,canEdit = false) {
+export function guideView(guide,areas,home,canEdit = false,events = []) {
   const {area,items} = guide;
   const food = guide.food ?? [];
   const cleveland = area.region==='Cleveland';
@@ -806,13 +806,17 @@ export function guideView(guide,areas,home,canEdit = false) {
   const foodSection = food.length ? '<section class="detail-section guide-section" id="guide-food"><h2>'+icon('leaf',20)+'Local food <small>'+food.length+'</small></h2>'+
     '<p class="quiet">Farmers markets, farm stands, urban farms and community gardens. Buying here keeps money with growers down the road. <a href="/food">See all of Cuyahoga County</a>.</p>'+
     '<div class="cards">'+food.map((f)=>foodItem(f,canEdit)).join('')+'</div></section>' : '';
-  const jump = '<nav class="tabs guide-jump" aria-label="Guide sections">'+guideSections.filter(([key])=>items.some((i)=>i.section===key))
+  const eventsSection = '<section class="detail-section guide-section" id="guide-events"><h2>'+icon('calendar',20)+'Events <small>'+events.length+'</small></h2>'+
+    '<p class="quiet">What’s on in '+esc(area.name)+' soon. Events from libraries, ward meetings and neighbors live here, not in the feed.</p>'+
+    (events.length ? '<div class="cards">'+events.map((e)=>eventRow(e,home)).join('')+'</div>' : '<p class="quiet">Nothing is scheduled yet.</p>')+
+    '<div class="inline-actions">'+action('See all events','events','outline','calendar')+action('Post an event','new/event','ghost','plus')+'</div></section>';
+  const jump = '<nav class="tabs guide-jump" aria-label="Guide sections"><button type="button" data-jump="guide-events">Events</button>'+guideSections.filter(([key])=>items.some((i)=>i.section===key))
     .map(([key,title])=>'<button type="button" data-jump="guide-'+key+'">'+esc(title)+'</button>').join('')+
     (food.length?'<button type="button" data-jump="guide-food">Local food</button>':'')+'</nav>';
   return heading('NEIGHBORHOOD GUIDE',area.name,area.id===home?'Everything that makes your neighborhood work, in one place.':'The guide for '+area.name+'.')+
     '<section class="card panel guide-picker">'+picker+'</section>'+
-    (items.length ? jump+sections+foodSection+'<p class="small guide-note">'+(cleveland?'Built from official City of Cleveland, Cleveland City Council, Cleveland Public Library and Greater Cleveland Food Bank data.':'Built from official '+esc(area.name)+' city, public library and Greater Cleveland Food Bank network data.')+' Spot something out of date? Tell us from the Account page.</p>' :
-      blank('book','This guide is coming soon',cleveland?'We are still putting this neighborhood together.':'Guides for the suburbs are next on our list.'))+
+    (items.length ? jump+eventsSection+sections+foodSection+'<p class="small guide-note">'+(cleveland?'Built from official City of Cleveland, Cleveland City Council, Cleveland Public Library and Greater Cleveland Food Bank data.':'Built from official '+esc(area.name)+' city, public library and Greater Cleveland Food Bank network data.')+' Spot something out of date? Tell us from the Account page.</p>' :
+      eventsSection+blank('book','This guide is coming soon',cleveland?'We are still putting this neighborhood together.':'Guides for the suburbs are next on our list.'))+
     (canEdit?'<details class="card panel guide-add"><summary>'+icon('plus',16)+' Add a listing to '+esc(area.name)+'</summary>'+
       form('save_guide_item',hidden('area',area.id)+select('Section','section',guideSections.map(([key,title])=>[key,title]))+guideFields()+button('Add to guide','primary'))+'</details>':'');
 }
@@ -826,6 +830,10 @@ export const eventCategories = [
 ];
 const categoryName = Object.fromEntries(eventCategories);
 const eventSpans = [['','All upcoming'],['today','Today'],['tomorrow','Tomorrow'],['weekend','This weekend'],['week','Next 7 days']];
+const eventRow = (e,home) => '<a class="card event-row" href="#post/'+ref(e.id)+'"><span class="event-time">'+esc(timeLabel.format(new Date(e.event_at)))+'</span>'+
+  '<span class="event-main"><strong>'+esc(e.title)+'</strong>'+(e.place?'<small>'+icon('pin',13)+esc(e.place)+'</small>':'')+
+  '<span class="event-tags">'+chip(e.area,'',e.area_id===home?'verified':'location')+(e.category&&e.category!=='other'?chip(categoryName[e.category] ?? '','','location'):'')+
+  (e.away>0?'<small>'+esc(e.away)+' mi away</small>':'')+(e.going?'<small>'+esc(e.going)+' going</small>':'')+'</span></span>'+icon('arrow',17)+'</a>';
 export function eventsView(data,home) {
   const {events,suggested = [],areas,categories = [],when,area,miles,cat,day,mine} = data;
   const state = { when:when==='all'||when==='day'?'':when, area:area ?? '', miles:area && miles ? String(miles) : '', cat:cat ?? '', day:day ?? '', mine:mine ?? '' };
@@ -846,14 +854,11 @@ export function eventsView(data,home) {
     if (days.at(-1)?.key !== key) days.push({key,label:dayLabel.format(new Date(e.event_at)),items:[]});
     days.at(-1).items.push(e);
   }
-  const card = (e) => '<a class="card event-row" href="#post/'+ref(e.id)+'"><span class="event-time">'+esc(timeLabel.format(new Date(e.event_at)))+'</span>'+
-    '<span class="event-main"><strong>'+esc(e.title)+'</strong>'+(e.place?'<small>'+icon('pin',13)+esc(e.place)+'</small>':'')+
-    '<span class="event-tags">'+chip(e.area,'',e.area_id===home?'verified':'location')+(e.category&&e.category!=='other'?chip(categoryName[e.category] ?? '','','location'):'')+
-    (e.away>0?'<small>'+esc(e.away)+' mi away</small>':'')+(e.going?'<small>'+esc(e.going)+' going</small>':'')+'</span></span>'+icon('arrow',17)+'</a>';
+  const card = (e) => eventRow(e,home);
   const empty = suggested.length
     ? '<section class="detail-section event-day"><h2>Nothing matches exactly. Within 10 miles:</h2><div class="cards">'+suggested.map(card).join('')+'</div></section>'
     : blank('calendar','No events match',when==='weekend'?'Nothing is posted for this weekend yet. Try the next 7 days or a wider distance.':'Try a wider distance or fewer filters, or be the first: post an event and neighbors across the city can find it.',action('Post an event','new/event','outline','plus'));
-  return heading('WHAT’S ON','Events across the city','Search by neighborhood and distance, day and category.',action('Post an event','new/event','primary','plus'))+
+  return back('Back to guide','guide')+heading('WHAT’S ON','Events across the city','Search by neighborhood and distance, day and category.',action('Post an event','new/event','primary','plus'))+
     '<p class="small public-note">'+icon('external',14)+' Anyone can browse events shared publicly at <a href="/events">nabora.us/events</a>. Share it.</p>'+
     '<section class="card panel events-filters">'+chips(eventSpans,day?'-':state.when,(key)=>query({when:key,day:''}),'When')+
     chips([['','All categories ('+catTotal+')'],...eventCategories.filter(([key])=>categories.some((c)=>c.id===key)).map(([key,label])=>[key,label+' ('+categories.find((c)=>c.id===key).count+')'])],state.cat,(key)=>query({cat:key}),'Category')+

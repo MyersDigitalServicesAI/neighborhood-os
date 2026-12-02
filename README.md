@@ -6,7 +6,7 @@ A mobile-first Northeast Ohio neighborhood app. The initial pilot areas are Old 
 
 ## What is in the app
 
-- Neighborhood feed with discussions, events with RSVPs, polls, service requests, safety alerts, lost and found, and business updates. Posts can carry one photo. Neighbors can thank a post and reply in threads.
+- Neighborhood feed of what neighbors post: discussions, polls, service requests, safety alerts, lost and found, and business updates. Posts can carry one photo. Neighbors can thank a post and reply in threads. Events (with RSVPs) live in the Neighborhood guide and on the Events page, not in the feed.
 - Three views of the feed and marketplace: your neighborhood, nearby neighborhoods, and all of Northeast Ohio. Nearby means sharing a border; the links in `neighborhood.area_links` are generated from the real outlines by the map build.
 - A built-in map of Cleveland's 34 neighborhoods and Cuyahoga County's 57 suburbs with water, highways, main roads and local streets. It is generated from open data by `node tooling/build-map.mjs`, shipped as static files under `public/map`, and changes only on a deploy. No map provider is contacted. New members can drop a pin to choose their neighborhood; the pin's position is never sent to the server.
 - The signed-out landing page shows the map with live member counts from `/api/core?action=counts`. Counts below five appear only as "a few", sample accounts (`members.sample`) are excluded, and the response is cached for five minutes.
