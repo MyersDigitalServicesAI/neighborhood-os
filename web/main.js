@@ -1,3 +1,5 @@
+import { startSkyline } from './skyline.js';
+import { startMagnet } from './magnet.js';
 import '@fontsource-variable/manrope/wght.css';
 import '@fontsource-variable/dm-sans/wght.css';
 import '@fontsource-variable/fraunces/opsz.css';
@@ -752,4 +754,5 @@ async function start() {
   } catch { /* The public introduction is available while account access recovers. */ }
   await render();
 }
+startSkyline(); startMagnet();
 start();

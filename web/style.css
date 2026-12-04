@@ -184,8 +184,9 @@ input[type=file]{padding:9px;border:1px dashed #c3ccba;border-radius:10px;backgr
 /* Landing: photo hero, serif headlines, photo cards, how-it-works steps and the closing invitation. */
 .landing h1,.landing h2,.photo-card h3,.steps h3{font-family:"Fraunces Variable",Georgia,serif;letter-spacing:-.02em;font-weight:560}
 .landing em{font-style:italic;font-weight:500}
-.photo-hero{position:relative;isolation:isolate;color:#fbf6ea;background:#13231b url(/photos/street.webp) center 38%/cover no-repeat;min-height:min(76vh,680px);display:flex;align-items:flex-end}
-.photo-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0d1a1366 0%,#0d1a1399 45%,#0d1a13e6 100%)}
+.photo-hero{position:relative;isolation:isolate;color:#fbf6ea;background:transparent;min-height:min(76vh,680px);display:flex;align-items:flex-end}
+
+.photo-hero h1,.photo-hero p,.photo-hero small{text-shadow:0 2px 24px #050a18aa}
 .photo-hero-inner{padding:110px 0 54px;display:grid;gap:16px;justify-items:start}
 .photo-hero h1{margin:4px 0 0;font-size:clamp(2.9rem,7.2vw,6.1rem);line-height:.98;max-width:13ch;color:#fbf6ea}
 .photo-hero h1 em{color:#f6c27a}
@@ -234,3 +235,15 @@ input[type=file]{padding:9px;border:1px dashed #c3ccba;border-radius:10px;backgr
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .events-filters .tabs{flex-wrap:nowrap;overflow-x:auto}.events-filters .check{flex:0 0 auto;display:flex;gap:8px;align-items:center;padding-bottom:10px}.events-filters input[type=date]{min-height:44px}
+
+/* Cinematic skyline scene (web/skyline.js). Veil keeps ink text readable: full-strength scene on the landing hero, soft behind the app. */
+#scene{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#101a2e}#scene canvas{display:block;width:100%;height:100%}
+#scene::after{content:"";position:absolute;inset:0;opacity:var(--veil,.9);background:linear-gradient(180deg,#f6f5eef0 0%,#f6f5eee0 50%,#f6f5eeb8 100%)}
+
+@media(prefers-reduced-motion:reduce){#scene canvas{transition:none}}
+.magnetic-off [style*="translate"]{translate:none!important}
+#scene::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:calc(1 - var(--veil,.9)*1.1);background:linear-gradient(90deg,#050a18b8 0%,#050a1860 55%,#050a1800 100%),linear-gradient(180deg,#050a1833 0%,#050a1800 40%,#050a1870 100%)}
+#scene::after{z-index:2}
+body.on-scene .landing-header{border-bottom-color:#fbf6ea33;color:#fbf6ea}body.on-scene .landing-header a,body.on-scene .landing-header .desktop-link,body.on-scene .landing-header .landing-events{color:#fbf6ea}
+body.on-scene .landing-header .brand{color:#fbf6ea}body.on-scene .landing-header .outline{border-color:#fbf6ea88;color:#fbf6ea}body.on-scene .landing-header .outline:hover{background:#fbf6ea22}
+body.on-scene .area-strip{border-color:#fbf6ea33;color:#eae4d4}body.on-scene .area-strip span:first-child{color:#f6c27a}
