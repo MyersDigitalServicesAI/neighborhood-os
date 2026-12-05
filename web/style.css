@@ -247,3 +247,26 @@ input[type=file]{padding:9px;border:1px dashed #c3ccba;border-radius:10px;backgr
 body.on-scene .landing-header{border-bottom-color:#fbf6ea33;color:#fbf6ea}body.on-scene .landing-header a,body.on-scene .landing-header .desktop-link,body.on-scene .landing-header .landing-events{color:#fbf6ea}
 body.on-scene .landing-header .brand{color:#fbf6ea}body.on-scene .landing-header .outline{border-color:#fbf6ea88;color:#fbf6ea}body.on-scene .landing-header .outline:hover{background:#fbf6ea22}
 body.on-scene .area-strip{border-color:#fbf6ea33;color:#eae4d4}body.on-scene .area-strip span:first-child{color:#f6c27a}
+
+/* App pages on the skyline: dark glass. Cards stay cream; text that sits directly on the photo turns light. */
+body.scene-app #scene::before{opacity:1;background:linear-gradient(180deg,#070c18b8 0%,#070c1880 40%,#070c18a8 100%)}
+body.scene-app #scene::after{opacity:0}
+body.scene-app .app-header{background:#0b1220b3;border-bottom-color:#ffffff1f;backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);color:#f4efe2}
+body.scene-app .app-header .brand,body.scene-app .icon-link{color:#f4efe2}body.scene-app .icon-link:hover{background:#ffffff1a}
+body.scene-app .sidebar>.eyebrow,body.scene-app .side-help,body.scene-app .side-help a{color:#d9d3c4}
+body.scene-app .side-nav a{color:#ece7da}body.scene-app .side-nav a:hover{background:#ffffff1a}body.scene-app .side-nav a.active{background:#fffef0e6;color:#173a29}
+body.scene-app .app-main{color:#f4efe2}
+body.scene-app .app-main>.page-heading,body.scene-app .app-main>.feed-top,body.scene-app .app-main>.scope>p,body.scene-app .app-main>.scope>small,body.scene-app .app-main>p,body.scene-app .app-main>.back,body.scene-app .app-main>h1,body.scene-app .app-main>h2,body.scene-app .detail>h1,body.scene-app .detail>.eyebrow,body.scene-app .detail>.back,body.scene-app .detail-section>h2{color:#f4efe2;text-shadow:0 1px 12px #070c1899}
+body.scene-app .app-main>.page-heading .eyebrow,body.scene-app .app-main>.feed-top .eyebrow,body.scene-app .detail>.eyebrow{color:#f6c27a}
+body.scene-app .app-main>.page-heading p,body.scene-app .app-main>.page-heading .quiet,body.scene-app .app-main>.scope>p,body.scene-app .app-main>p.quiet{color:#e2dccd}
+body.scene-app .app-main>.back,body.scene-app .detail>.back,body.scene-app .app-main>.page-heading .text-link{color:#f6c27a}
+body.scene-app .card,body.scene-app .panel,body.scene-app .side-card,body.scene-app .empty,body.scene-app .scope-bar,body.scene-app .alert-strip,body.scene-app .tabs a,body.scene-app .map{color:var(--ink);text-shadow:none}
+body.scene-app .card,body.scene-app .side-card,body.scene-app .empty{box-shadow:0 18px 40px #02060f40}
+body.scene-app .auth-wrap>.brand,body.scene-app .auth-wrap>a,body.scene-app .policy>h1,body.scene-app .policy>.eyebrow{color:#f4efe2}
+body.scene-app .bottom-nav{background:#0b1220d9;border-top-color:#ffffff1f;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}body.scene-app .bottom-nav a{color:#d9d3c4}body.scene-app .bottom-nav a.active{background:#fffef0e6;color:#173a29}
+body.scene-app .app-main :is(p,small,.quiet,.small,.fact,.map-legend span,h2,h3,label):not(:is(.card,.panel,.side-card,.empty,.scope-bar,.alert-strip,.map,.auth-card,.tabs) *){color:#e6e0d1}
+body.scene-app .app-main :is(h1,h2,h3):not(:is(.card,.panel,.side-card,.empty,.scope-bar,.alert-strip,.map,.auth-card,.tabs) *){color:#f7f2e6}
+body.scene-app .app-main :is(.outline,.ghost,.text-link,.back,a.button:not(.primary)):not(:is(.card,.panel,.side-card,.empty,.scope-bar,.alert-strip,.map,.auth-card,.tabs) *){color:#f6c27a;border-color:#f6c27a80}
+body.scene-app .app-main :is(.outline,.ghost):not(:is(.card,.panel,.side-card,.empty,.scope-bar,.alert-strip,.map,.auth-card,.tabs) *):hover{background:#ffffff14}
+body.scene-app .app-main .eyebrow:not(:is(.card,.panel,.side-card,.empty,.scope-bar,.alert-strip,.map,.auth-card,.tabs) *){color:#f6c27a}
+body.scene-app .app-main :is(h1,h2,h3) small{color:#1f3a2c!important;text-shadow:none}

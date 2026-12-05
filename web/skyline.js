@@ -306,7 +306,7 @@ export function startSkyline() {
   }
 
   // Veil: on the landing hero the scene is unveiled and fades under the page as you scroll; elsewhere it stays soft.
-  const veil = () => { const hero = document.querySelector('.photo-hero'); const v = hero ? Math.min(1,Math.max(0,window.scrollY/Math.max(1,hero.offsetHeight*.75)))*.9 : .9; host.style.setProperty('--veil',v.toFixed(3)); document.body.classList.toggle('on-scene',!!hero && v < .42); };
+  const veil = () => { const hero = document.querySelector('.photo-hero'); const v = hero ? Math.min(1,Math.max(0,window.scrollY/Math.max(1,hero.offsetHeight*.75)))*.9 : 0; host.style.setProperty('--veil',v.toFixed(3)); document.body.classList.toggle('on-scene',!!hero && v < .42); document.body.classList.toggle('scene-app',!hero); };   // every page but the landing hero sits on the photo
   addEventListener('scroll',veil,{ passive:true }); new MutationObserver(veil).observe(document.getElementById('app'),{ childList:true }); veil();
 
   redraw();
