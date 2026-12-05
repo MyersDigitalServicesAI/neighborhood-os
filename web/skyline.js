@@ -44,10 +44,11 @@ export function startSkyline() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = matchMedia('(hover: none), (pointer: coarse)').matches;
   const lowPower = () => navigator.connection?.saveData || (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
-  const still = () => reduce.matches || lowPower();
+  let slow = false;
+  const still = () => reduce.matches || lowPower() || slow || navigator.webdriver;   // automation and slow devices get a still frame
   const forced = new URLSearchParams(location.search).get('scene');
 
-  let W = 0, H = 0, D = 1, pad = 0, L = null, lastBuild = 0, raf = 0, lastFrame = 0;
+  let cost = 0, n = 0, W = 0, H = 0, D = 1, pad = 0, L = null, lastBuild = 0, raf = 0, lastFrame = 0;
   const hourNow = () => forced && OVERRIDE[forced] !== undefined ? OVERRIDE[forced] : new Date().getHours()+new Date().getMinutes()/60;
 
   // Pointer / tilt / scroll state. Everything eases toward its target so motion feels weighty, not twitchy.
@@ -205,7 +206,7 @@ export function startSkyline() {
   }
 
   // Loop control: animate only when visible, not still, and capped at 30fps on touch devices.
-  const tick = (t) => { raf = 0; if (document.hidden || still()) return; const gap = coarse ? 33 : 16; if (t-lastFrame >= gap) { lastFrame = t; if (t-lastBuild > 6e5) build(); frame(t); } raf = requestAnimationFrame(tick); };
+  const tick = (t) => { raf = 0; if (document.hidden || still()) return; const gap = coarse ? 33 : 16; if (t-lastFrame >= gap) { lastFrame = t; if (t-lastBuild > 6e5) build(); const t0 = performance.now(); frame(t); cost = cost*.9+(performance.now()-t0)*.1; if (++n > 40 && cost > 14) { slow = true; frame(t); return; } } raf = requestAnimationFrame(tick); };
   const kick = () => { if (!raf && !document.hidden && !still()) raf = requestAnimationFrame(tick); else if (still()) { frame(0); } };
   const redraw = () => { build(); frame(performance.now()); kick(); };
 
