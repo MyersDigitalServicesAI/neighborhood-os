@@ -42,3 +42,9 @@ section h2 small{color:var(--quiet);font-weight:600}.filter .check{flex:0 0 auto
 .trust section{margin-top:28px}.trust h3{margin:14px 0 6px;font-size:1.02rem}.trust .note{color:var(--quiet);max-width:760px}
 
 .tag.cat{background:transparent;border:1px solid var(--line);color:var(--quiet)}.filter input[type=date]{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}.spans+.spans{margin-top:-4px}
+/* Skyline backdrop shared with the app (winter plate for the season). Content sits on a solid panel so text contrast is unchanged. */
+body{background:#0b1220}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#070c18b8,#070c1880 40%,#070c18b0),url(/photos/cleveland-winter.webp) 50% 58%/cover no-repeat}
+.top .brand,.top nav a:not(.join){color:#f4efe2}
+main{background:var(--card);border-radius:18px;margin:6px auto 40px;padding:20px 20px 32px;box-shadow:0 20px 50px #02060f55;width:calc(100% - 24px)}
+footer,footer a{color:#e2dccd}
