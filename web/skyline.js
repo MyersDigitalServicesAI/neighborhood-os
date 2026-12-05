@@ -19,8 +19,8 @@ const KEYS = [
 // Photo plates: real imagery drives the scene when present; the drawn skyline is the instant first paint and fallback.
 // water / horizon are fractions of the image, so each plate says where its lake is.
 export const PLATES = {
-  dusk:  { src:'/photos/skyline.webp', water:{ x:.69, y:.275, w:.31, h:.085 }, horizon:.27, focus:{ x:.45, y:.3 } },
-  night: { src:'/photos/skyline.webp', water:{ x:.69, y:.275, w:.31, h:.085 }, horizon:.27, focus:{ x:.45, y:.3 } }
+  dusk:  { src:'/photos/cleveland-dusk.webp', water:{ x:0, y:.675, w:1, h:.325 }, horizon:.6, focus:{ x:.56, wide:.3, y:.58 }, at:.66 },
+  night: { src:'/photos/cleveland-dusk.webp', water:{ x:0, y:.675, w:1, h:.325 }, horizon:.6, focus:{ x:.56, wide:.3, y:.58 }, at:.66 }
 };
 const OVERRIDE = { night:1, dawn:6.3, day:12, golden:18, dusk:19.2 };
 
@@ -239,8 +239,8 @@ export function startSkyline() {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     // Cover-fit with headroom, slow "camera drift", pointer parallax, and a little rise on scroll.
     const zoom = 1.12+(moving ? Math.sin(s*.045)*.025 : 0), sc = Math.max(W/iw,H/ih)*zoom, dw = iw*sc, dh = ih*sc;
-    const fx = plate.focus.x, fy = plate.focus.y;
-    let x = W/2-dw*fx+(dw*fx-W/2)*.0, y = H*.42-dh*fy;
+    const fx = W > H*1.1 ? (plate.focus.wide ?? plate.focus.x) : plate.focus.x, fy = plate.focus.y;   // wide screens: push the towers right of the headline
+    let x = W/2-dw*fx+(dw*fx-W/2)*.0, y = H*(plate.at ?? .42)-dh*fy;
     x = Math.min(0,Math.max(W-dw,x-px*W*.035+(moving ? Math.sin(s*.03)*W*.012 : 0)));
     y = Math.min(0,Math.max(H-dh,y-py*H*.025-sy*H*.06));
     ctx.setTransform(D,0,0,D,0,0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
