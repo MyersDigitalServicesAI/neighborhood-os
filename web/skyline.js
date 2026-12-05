@@ -18,11 +18,13 @@ const KEYS = [
 ];
 // Photo plates: real imagery drives the scene when present; the drawn skyline is the instant first paint and fallback.
 // water / horizon are fractions of the image, so each plate says where its lake is.
+const FRAME = { water:{ x:0, y:.675, w:1, h:.325 }, horizon:.6, focus:{ x:.56, wide:.3, y:.58 }, at:.66 };   // all three plates share one framing
 export const PLATES = {
-  dusk:  { src:'/photos/cleveland-dusk.webp', water:{ x:0, y:.675, w:1, h:.325 }, horizon:.6, focus:{ x:.56, wide:.3, y:.58 }, at:.66 },
-  night: { src:'/photos/cleveland-dusk.webp', water:{ x:0, y:.675, w:1, h:.325 }, horizon:.6, focus:{ x:.56, wide:.3, y:.58 }, at:.66 }
+  dusk:   { src:'/photos/cleveland-dusk.webp', ...FRAME },
+  night:  { src:'/photos/cleveland-night.webp', ...FRAME },
+  winter: { src:'/photos/cleveland-winter.webp', ...FRAME }        // snowy night, shown all day December through February
 };
-const OVERRIDE = { night:1, dawn:6.3, day:12, golden:18, dusk:19.2 };
+const OVERRIDE = { winter:1, night:1, dawn:6.3, day:12, golden:18, dusk:19.2 };
 
 const hex = (h) => [1,3,5].map((i) => parseInt(h.slice(i,i+2),16));
 const mix = (a,b,t) => { const x = hex(a), y = hex(b); return '#'+x.map((v,i) => Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join(''); };
@@ -216,7 +218,9 @@ export function startSkyline() {
   // ---- Photo mode ----
   const photo = { img:null, plate:null, fog:null, grain:null, fade:0 };
   function loadPlate() {
-    const hour = hourNow(), plate = PLATES[hour >= 20 || hour < 6 ? 'night' : 'dusk'];
+    const hour = hourNow(), month = new Date().getMonth(), night = hour >= 20 || hour < 6;
+    const pick = forced && PLATES[forced] ? forced : (month === 11 || month <= 1) ? 'winter' : night ? 'night' : 'dusk';   // winter plate all day, Dec through Feb
+    const plate = PLATES[pick];
     if (!plate) return;
     const img = new Image(); img.decoding = 'async'; img.src = plate.src;
     img.decode().then(() => { photo.img = img; photo.plate = plate; photo.fade = 0; prepPhoto(); kick(); if (still()) frame(0); }).catch(() => {});
