@@ -16,6 +16,12 @@ const KEYS = [
   [20.3,{sky:['#070d1f','#12213f','#2a3a5c'], b:['#26395e','#16243f','#0b1328'], glow:'#8a99c4', ga:.18, win:1,  stars:1,  water:['#0f1c34','#060b16'] }],
   [24, { sky:['#050a18','#0b1630','#1a2a4a'], b:['#22345a','#14223d','#0a1226'], glow:'#7d8fbf', ga:.18, win:1,  stars:1,  water:['#0d1a30','#050a14'] }]
 ];
+// Photo plates: real imagery drives the scene when present; the drawn skyline is the instant first paint and fallback.
+// water / horizon are fractions of the image, so each plate says where its lake is.
+export const PLATES = {
+  dusk:  { src:'/photos/skyline.webp', water:{ x:.69, y:.275, w:.31, h:.085 }, horizon:.27, focus:{ x:.45, y:.3 } },
+  night: { src:'/photos/skyline.webp', water:{ x:.69, y:.275, w:.31, h:.085 }, horizon:.27, focus:{ x:.45, y:.3 } }
+};
 const OVERRIDE = { night:1, dawn:6.3, day:12, golden:18, dusk:19.2 };
 
 const hex = (h) => [1,3,5].map((i) => parseInt(h.slice(i,i+2),16));
@@ -155,6 +161,7 @@ export function startSkyline() {
 
   function frame(t) {
     if (!L) return;
+    if (photo.img) return photoFrame(t);
     const { cw,ch,base,q,pal } = L, s = t/1000;
     // Ease pointer + light.
     p.x += (p.tx-p.x)*.06; p.y += (p.ty-p.y)*.06; p.on += (p.ton-p.on)*.08;
@@ -205,10 +212,81 @@ export function startSkyline() {
     ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
   }
 
+
+  // ---- Photo mode ----
+  const photo = { img:null, plate:null, fog:null, grain:null, fade:0 };
+  function loadPlate() {
+    const hour = hourNow(), plate = PLATES[hour >= 20 || hour < 6 ? 'night' : 'dusk'];
+    if (!plate) return;
+    const img = new Image(); img.decoding = 'async'; img.src = plate.src;
+    img.decode().then(() => { photo.img = img; photo.plate = plate; photo.fade = 0; prepPhoto(); kick(); if (still()) frame(0); }).catch(() => {});
+  }
+  function prepPhoto() {
+    // Lake fog: a wide strip of soft blobs that drifts across the horizon.
+    const fw = Math.ceil(W*2), fh = Math.ceil(H*.35), f = mk(fw,fh), fx = f.getContext('2d'), R = rng(7);
+    for (let i = 0; i < 70; i++) { const x = R()*fw, y = fh*(.35+R()*.4), r = fh*(.15+R()*.35), g = fx.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,'rgba(225,215,235,.16)'); g.addColorStop(1,'rgba(225,215,235,0)'); fx.fillStyle = g; fx.fillRect(x-r,y-r,r*2,r*2); }
+    photo.fog = f;
+    // Film grain tile.
+    const gt = mk(160,160), gx = gt.getContext('2d'), d = gx.createImageData(160,160);
+    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random()*255; d.data[i] = d.data[i+1] = d.data[i+2] = v; d.data[i+3] = 22; }
+    gx.putImageData(d,0,0); photo.grain = ctx.createPattern(gt,'repeat');
+  }
+  function photoFrame(t) {
+    const { img, plate } = photo, s = t/1000, moving = !still();
+    p.x += (p.tx-p.x)*.06; p.y += (p.ty-p.y)*.06; p.on += (p.ton-p.on)*.08;
+    const px = (p.x-.5)+tilt.x, py = (p.y-.5)+tilt.y, sy = Math.min(scrollY,H*1.2)/H;
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    // Cover-fit with headroom, slow "camera drift", pointer parallax, and a little rise on scroll.
+    const zoom = 1.12+(moving ? Math.sin(s*.045)*.025 : 0), sc = Math.max(W/iw,H/ih)*zoom, dw = iw*sc, dh = ih*sc;
+    const fx = plate.focus.x, fy = plate.focus.y;
+    let x = W/2-dw*fx+(dw*fx-W/2)*.0, y = H*.42-dh*fy;
+    x = Math.min(0,Math.max(W-dw,x-px*W*.035+(moving ? Math.sin(s*.03)*W*.012 : 0)));
+    y = Math.min(0,Math.max(H-dh,y-py*H*.025-sy*H*.06));
+    ctx.setTransform(D,0,0,D,0,0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img,x,y,dw,dh);
+    // Ripple the lake: redraw its rows with travelling sine offsets, so the real reflections shimmer.
+    if (moving) {
+      const wv = plate.water, sx0 = wv.x*iw, sw = wv.w*iw, rows = Math.ceil(wv.h*dh/(coarse ? 4 : 2.5)), rh = wv.h*ih/rows;
+      const mxp = p.x*W, myp = p.y*H;
+      for (let i = 0; i < rows; i++) {
+        const sy0 = wv.y*ih+i*rh, ty = y+sy0*sc, f = i/rows;
+        const near = Math.max(0,1-Math.hypot((x+(sx0+sw/2)*sc)-mxp,ty-myp)/(W*.5));
+        const amp = (.4+f*1.8)*(1+p.on*near*1.2);
+        const dx = Math.sin(s*1.3+i*.7)*amp+Math.sin(s*.7+i*.23)*amp*.5;
+        ctx.drawImage(img,sx0,sy0,sw,rh,x+sx0*sc+dx,ty,sw*sc,rh*sc+.5);
+      }
+    }
+    // Lake fog drifting along the horizon.
+    if (photo.fog) { const hy = y+plate.horizon*dh-photo.fog.height*.55, fw = photo.fog.width, off = moving ? (s*9)%fw : 0;
+      ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .55;
+      ctx.drawImage(photo.fog,-off,hy); ctx.drawImage(photo.fog,fw-off,hy);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    // The magnet: a soft lens around the pointer pulls the city toward you and warms it.
+    if (p.on > .02) {
+      const r = Math.min(W,H)*.2, cx = p.x*W, cy = p.y*H, size = Math.ceil(r*2*D), tmp = (photo.tmp ||= mk(size,size));
+      if (tmp.width !== size) { tmp.width = size; tmp.height = size; }
+      const tc = tmp.getContext('2d'); tc.setTransform(1,0,0,1,0,0); tc.globalCompositeOperation = 'source-over'; tc.clearRect(0,0,size,size);
+      const srcR = r/1.1;   // a 10% lens: the city bulges toward the pointer
+      tc.drawImage(img,(cx-srcR-x)/sc,(cy-srcR-y)/sc,srcR*2/sc,srcR*2/sc,0,0,size,size);
+      tc.globalCompositeOperation = 'destination-in';
+      const rg = tc.createRadialGradient(size/2,size/2,size*.18,size/2,size/2,size/2); rg.addColorStop(0,'rgba(0,0,0,'+Math.min(1,p.on)+')'); rg.addColorStop(1,'rgba(0,0,0,0)');
+      tc.fillStyle = rg; tc.fillRect(0,0,size,size);
+      ctx.drawImage(tmp,cx-r,cy-r,r*2,r*2);
+      const bg = ctx.createRadialGradient(cx,cy,0,cx,cy,r*1.6); bg.addColorStop(0,'rgba(255,200,140,'+(.13*p.on).toFixed(3)+')'); bg.addColorStop(1,'rgba(255,200,140,0)');
+      ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = bg; ctx.fillRect(cx-r*1.6,cy-r*1.6,r*3.2,r*3.2); ctx.globalCompositeOperation = 'source-over';
+    }
+    // Cinematic grade: grain, vignette, and a fade-in from the drawn first paint.
+    if (photo.grain && moving) { ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.translate(-(s*97%160),-(s*61%160)); ctx.fillStyle = photo.grain; ctx.fillRect(0,0,W+160,H+160); ctx.restore(); }
+    const vg = ctx.createRadialGradient(W/2,H*.5,Math.min(W,H)*.3,W/2,H*.5,Math.max(W,H)*.8); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(4,8,16,.5)');
+    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
+  }
+
   // Loop control: animate only when visible, not still, and capped at 30fps on touch devices.
   const tick = (t) => { raf = 0; if (document.hidden || still()) return; const gap = coarse ? 33 : 16; if (t-lastFrame >= gap) { lastFrame = t; if (t-lastBuild > 6e5) build(); const t0 = performance.now(); frame(t); cost = cost*.9+(performance.now()-t0)*.1; if (++n > 40 && cost > 14) { slow = true; frame(t); return; } } raf = requestAnimationFrame(tick); };
   const kick = () => { if (!raf && !document.hidden && !still()) raf = requestAnimationFrame(tick); else if (still()) { frame(0); } };
-  const redraw = () => { build(); frame(performance.now()); kick(); };
+  const redraw = () => { build(); if (photo.img) prepPhoto(); frame(performance.now()); kick(); };
 
   let rt = 0; addEventListener('resize',() => { clearTimeout(rt); rt = setTimeout(redraw,150); });
   document.addEventListener('visibilitychange',() => { if (!document.hidden) { if (performance.now()-lastBuild > 6e5) build(); kick(); } });
@@ -228,5 +306,6 @@ export function startSkyline() {
   addEventListener('scroll',veil,{ passive:true }); new MutationObserver(veil).observe(document.getElementById('app'),{ childList:true }); veil();
 
   redraw();
+  if ('requestIdleCallback' in window) requestIdleCallback(loadPlate,{ timeout:1200 }); else setTimeout(loadPlate,300);
   return { redraw };
 }
