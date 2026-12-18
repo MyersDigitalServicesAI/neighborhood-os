@@ -1,6 +1,7 @@
 import { billingAdapter } from './billing.js';
 import { Problem, supabaseAdapter } from './supabase.js';
 import { deliver, mailerAdapter } from './mail.js';
+import { lobAdapter, sendPostcards } from './postcards.js';
 import { unsubscribePage } from './unsubscribe-page.js';
 import { deliverPush, pushAdapter, pushHosts } from './push.js';
 import { gatherEvents } from './events.js';
@@ -16,12 +17,12 @@ const appOperations = new Set(['bootstrap','join','feed','post','create_post','c
   'my_reviews','appeal','apply_vetting','moderation','decide_review','decide_appeal','decide_vetting','report_content','decide_content',
   'delete_post','delete_reply','react','rsvp','vote','upload_image','notifications','read_notifications','search','profile','update_profile',
   'request_residency','cancel_residency','confirm_residency','decide_residency','map',
-  'invite_info','set_email_notices','admin','admit','create_invite','revoke_invite','set_role',
+  'invite_info','create_member_invite','my_invites','revoke_my_invite','confirm_location','set_email_notices','admin','admit','create_invite','revoke_invite','set_role',
   'vouch','unvouch','checkin_info','checkin','create_checkin','checkins','checkin_host','end_checkin','undo_checkin','set_host','waive_fee','set_vetter','pinned','pin_post','unpin_post','guide','save_guide_item','hide_guide_item','events',
   'claim_food','save_food','decide_food_claim','save_push','remove_push','flyers','create_flyer','revoke_flyer','set_digest','roster','invite_role','answer_role','cancel_role_invite','team_message','ask_question','team_questions','team_question','close_question','answer_question','send_feedback','feedback','resolve_feedback']);
 // Operations that can queue an email; the queue is drained right after them, so mail goes out in seconds rather than
 // waiting for the daily job.
-const mailOperations = new Set(['reply','message','create_post','admit','create_invite','join','team_message','ask_question',
+const mailOperations = new Set(['reply','message','create_post','admit','create_invite','create_member_invite','join','team_message','ask_question',
   'invite_role','send_feedback']);
 // Operations that can queue a phone notification; those are sent right after them too.
 const pushOperations = new Set(['reply','message','create_post','rsvp']);
@@ -57,7 +58,7 @@ function cookies(req) {
 }
 
 export function makeHandler({ env = globalThis.process?.env ?? {}, database = supabaseAdapter(env), billing = billingAdapter(env,database),
-  local = false, mailer = mailerAdapter(env), pusher = pushAdapter(env), gather = () => gatherEvents(),
+  local = false, mailer = mailerAdapter(env), pusher = pushAdapter(env), postcards = lobAdapter(env), gather = () => gatherEvents(),
   storage = storageAdapter(env) } = {}) {
   const prefix = local ? 'nh_' : '__Host-nh_';
   function cookie(name,value,maxAge) {
@@ -167,6 +168,7 @@ export function makeHandler({ env = globalThis.process?.env ?? {}, database = su
         const reminders = mailer.enabled ? await database.mail({ op:'remind' }) : {};
         const mail = await deliver(database,mailer,{ budget:thursday ? 45000 : 15000,limit:25 });
         const push = await deliverPush(database,pusher,{ budget:10000,limit:50 });
+        const cards = await sendPostcards(database,postcards,{ budget:10000,limit:5 }).catch(() => ({ mailed:0,failed:0 }));
         // Files in the photo bucket whose photo was deleted (for example with its account) are removed too.
         const photos = await emptyPhotoTrash(database,storage).catch((error) => {
           console.error('Photo cleanup failed',error?.detail ?? error?.name ?? 'Error');
@@ -177,7 +179,7 @@ export function makeHandler({ env = globalThis.process?.env ?? {}, database = su
           console.error('Photo move failed',error?.detail ?? error?.name ?? 'Error');
           return { photosMoved:0,photoMoveFailed:true };
         });
-        return reply(res,200,{ ...mail,...push,...purged,...digests,...reminders,...photos,...moved });
+        return reply(res,200,{ ...mail,...push,...(postcards.enabled ? cards : {}),...purged,...digests,...reminders,...photos,...moved });
       }
       if (req.method === 'GET' && action === 'events') {
         // Daily job, early morning: post upcoming library events and ward community meetings into each neighborhood,
@@ -315,7 +317,8 @@ export function makeHandler({ env = globalThis.process?.env ?? {}, database = su
       }
       const result = await database.rpc(access,action,body);
       await Promise.all([mailOperations.has(action) && mailer.enabled ? deliver(database,mailer).catch(() => {}) : null,
-        pushOperations.has(action) && pusher.enabled ? deliverPush(database,pusher).catch(() => {}) : null]);
+        pushOperations.has(action) && pusher.enabled ? deliverPush(database,pusher).catch(() => {}) : null,
+        action === 'request_residency' && postcards.enabled ? sendPostcards(database,postcards,{ budget:6000,limit:1 }).catch(() => {}) : null]);
       return reply(res,200,result);
     } catch (error) {
       if (error instanceof Problem) {

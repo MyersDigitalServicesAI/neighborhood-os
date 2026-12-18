@@ -375,7 +375,7 @@ export function searchView(query,results) {
 }
 export function profileView(profile,posts,me) {
   const self = profile.id===me;
-  return back('Back to feed','feed')+'<section class="card panel profile-head">'+avatar(profile.name)+'<div><h1>'+esc(profile.name)+tick(profile.verified)+'</h1>'+
+  return back('Back to feed','feed')+'<section class="card panel profile-head">'+avatar(profile.name)+'<div><h1>'+esc(profile.name)+tick(profile.verified)+'</h1>'+(profile.located && !profile.verified ? '<p>'+chip('Location checked','pin')+'</p>' : '')+
     '<p class="quiet">'+esc(profile.area)+' · '+(profile.verified?'Verified neighbor · ':'')+'Joined '+esc(date(profile.joined))+'</p>'+founding(profile.founding,profile.foundingArea)+(profile.bio?'<p class="post-text">'+esc(profile.bio)+'</p>':'')+'</div>'+
     '<div class="inline-actions">'+(self?action('Edit my profile','account','outline','user'):action('Message '+profile.name,'compose/'+ref(profile.id),'primary','inbox')+
       form(profile.blocked?'unblock':'block',hidden('peer',profile.id)+button(profile.blocked?'Unblock':'Block','ghost')))+'</div></section>'+
@@ -487,17 +487,31 @@ function residencyPanel(context) {
       form('cancel_residency',button('Cancel this verification','ghost')) :
       '<p class="quiet">Optional. We post a card with a one-time code to your address. Your address is erased the moment the card is mailed, and the rest of the record is deleted when you enter the code. Neighbors then see a verified tick next to your name, never your address.</p>'+
       '<details><summary>'+icon('lock',14)+' Verify my address</summary>'+form('request_residency',
-        field('Mailing address in your neighborhood','address',{min:8,max:200,autocomplete:'street-address',placeholder:'Street, city, ZIP'})+
+        field('Mailing address in your neighborhood','address',{min:8,max:200,autocomplete:'street-address',placeholder:'4200 Pearl Rd, Cleveland, 44109',hint:'Street, city, ZIP. Cards printed automatically need this order.'})+
         check('Use this address once to post my code, then delete it.','consent',true)+button('Send my postcard','primary','arrow'))+'</details>';
   const others = context.member.verified_at ? '' :
     '<h3>Faster: ask two neighbors to vouch</h3><p class="quiet">Two verified neighbors from '+esc(area(context))+' or a neighborhood next to it can vouch that you live here. No address is involved. '+
     '<strong>'+esc(String(context.vouches ?? 0))+' of 2</strong> so far.</p>'+
     '<div class="copy-row"><input readonly value="'+esc(location.origin+'/#neighbor/'+context.member.id)+'" aria-label="Your profile link">'+
     '<button class="button outline" type="button" data-copy="'+esc(location.origin+'/#neighbor/'+context.member.id)+'" data-copied="Profile link copied. Send it to a neighbor who knows you.">Copy my profile link</button></div>'+
+    '<h3>Or check your location</h3><p class="quiet">'+(context.located ? chip('Location checked','pin','verified')+' You are showing as in '+esc(area(context))+' for the next 30 days. ' : 'Share your phone’s location once and we’ll confirm you are in '+esc(area(context))+'. We keep only the time of the check, never where you were. ')+
+    'It is a quick signal, not a verification: you still need a card, neighbors or a check-in for the verified tick.</p>'+
+    '<button class="button outline" type="button" data-locate>'+icon('pin',15)+' '+(context.located?'Check again':'I’m at home, check my location')+'</button>'+
     '<h3>Or check in at a partner meeting</h3><p class="quiet">Community partners show a QR code at meetings. Scan it with your phone camera while signed in and you’re verified on the spot.</p>';
   return '<section class="card panel"><h2>Address verification</h2>'+inner+others+'</section>';
 }
 export const founding = (no,area) => no ? '<span class="chip founding" title="One of the first 50 verified neighbors in '+esc(area ?? 'this neighborhood')+'">'+icon('star',14)+'Founding Neighbor #'+esc(String(no))+'</span>' : '';
+function neighborInvitePanel(context,invites,created) {
+  if (!context.member.verified_at) return '';
+  const link = (code) => location.origin+'/#invite/'+code;
+  const live = invites.filter((i)=>!i.used && !i.revoked && new Date(i.expires_at)>new Date());
+  return '<section class="card panel"><h2>Invite a neighbor</h2><p class="quiet">Send a single-use link to someone you know lives in '+esc(area(context))+' or next door. When they join with it, it counts as one of the two vouches they need to be verified. You can send 3 every 30 days, and each link lasts 14 days.</p>'+
+    (created ? '<p class="notice-box">Link ready'+(created.emailed?' and emailed':'')+'. Anyone with it can use it once.</p><div class="copy-row"><input readonly value="'+esc(link(created.code))+'" aria-label="Invite link"><button class="button primary" type="button" data-copy="'+esc(link(created.code))+'" data-copied="Invite link copied.">Copy link</button></div>' : '')+
+    (live.length ? '<ul class="plain">'+live.map((i)=>'<li>'+esc(i.note || 'Invite')+' <small>· expires '+esc(date(i.expires_at))+'</small>'+form('revoke_my_invite',hidden('id',i.id)+button('Withdraw','ghost'))+'</li>').join('')+'</ul>' : '')+
+    '<details><summary>'+icon('user',14)+' Make an invite link</summary>'+form('create_member_invite',
+      field('Who is it for? (only you see this)','note',{required:false,max:120,placeholder:'For example, my neighbor Sam'})+
+      field('Email it to them (optional)','email',{type:'email',required:false,max:254})+button('Create invite link','primary','arrow'))+'</details></section>';
+}
 const verifiedHow = {
   postcard:'. Your address was deleted when your postcard was mailed, and we keep only this date.',
   vouch:' by two neighbors who vouched for you. No address was ever collected.',
@@ -517,7 +531,7 @@ function vouchPanel(profile) {
       '<p class="quiet">'+count+' of 2 vouches. Verified neighbors from '+esc(profile.area)+' or a neighborhood next to it can vouch for '+esc(profile.name)+'.</p>')+
     '</section>';
 }
-export function accountView(context) {
+export function accountView(context,invites = [],created = null) {
   const { member } = context;
   return heading('YOUR PROFILE','Account','Manage your profile, verification, local activity and business profiles.')+
     '<section class="card panel account-panel">'+avatar(member.name)+'<div><h2>'+esc(member.name)+tick(member.verified_at)+'</h2><p class="quiet">'+esc(context.areas.find((a)=>a.id===member.area_id)?.name)+'</p>'+founding(context.founding,area(context))+
@@ -527,6 +541,7 @@ export function accountView(context) {
       field('About you (optional)','bio',{type:'textarea',required:false,max:300,value:member.bio,hint:'A line or two neighbors will see on your profile.'})+button('Save profile','outline'))+'</details>'+
     '<div class="inline-actions">'+action('View my public profile','neighbor/'+ref(member.id),'outline','user')+'</div></section>'+
     residencyPanel(context)+
+    neighborInvitePanel(context,invites,created)+
     '<section class="card panel"><h2>Your activity</h2><div class="inline-actions">'+action('My business profiles','manage','outline','shop')+
     action('My reviews and appeals','my-reviews','outline','star')+(context.staff?action('Moderation queue','moderation','outline','shield'):'')+(context.staff==='admin'?action('People and invites','admin','outline','user'):'')+
     (context.hostAreas?.length?action('Run a check-in','host','outline','pin'):'')+(context.canFlyer?action('Print flyers','flyers','outline','external'):'')+'</div></section>'+
