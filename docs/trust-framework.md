@@ -37,6 +37,11 @@ Internal companion to the public page at **nabora.us/trust**. Last updated Novem
 | 3. Vetted business | Staff check of legal identity, control of the public contact, and applicable license or insurance; optional $250 fee, sometimes waived | Evidence notes in the vetting record | "Vetted Business · paid check" |
 | Staff | Admin or moderator role assigned by the founder | Audit log of every decision | n/a |
 
+**Faster routes (December 2026):**
+- **Neighbor invites.** A verified neighbor can make a single-use link (3 per 30 days, 14-day expiry, own neighborhood). Joining with it counts as one vouch when the inviter's neighborhood is the same or bordering and the inviter hasn't hit the 5-vouch cap; a second vouch, postcard or check-in completes verification. Withdrawing an unused link frees the place. Inviter-sockpuppet risk is the same as vouch collusion, and is limited the same way (caps, locality, audit rows tagged `via: invite`).
+- **Automatic postcards.** With `LOB_API_KEY` set, the server hands waiting requests to Lob and records them as mailed (erasing the address) when Lob accepts. Addresses must be "Street, City, ZIP" in Ohio; anything else, or a card that fails twice, stays in the moderator queue. Lob is a processor that sees the address, which the privacy notice should name.
+- **Location check.** The phone's position is compared with the neighborhood centre (about 8 km) and only the time is kept. It shows as "Location checked" for 30 days and is never treated as verified, because GPS can be spoofed.
+
 **Vouch safeguards:** 5 vouches per voucher per 30 days; vouchers must be verified and nearby; a vouch can't be withdrawn once it verifies someone; vouches are audited.
 
 ## 4. Review integrity pipeline

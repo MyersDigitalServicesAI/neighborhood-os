@@ -74,6 +74,7 @@ async function showMap(options) {
 }
 const inviteKey = 'nh_invite';
 let createdInvite = null;
+let createdNeighborInvite = null;
 let roster = [];
 function storedInvite() {
   try { return localStorage.getItem(inviteKey) ?? ''; } catch { return ''; }
@@ -327,7 +328,8 @@ async function render() {
         content = view.threadView(await rpc('thread',{id}),member.id);
         break;
       case 'account':
-        content = view.accountView(context);
+        content = view.accountView(context,context.member.verified_at ? await rpc('my_invites').catch(()=>[]) : [],createdNeighborInvite);
+        createdNeighborInvite = null;
         break;
       case 'manage':
         page = 'account';
@@ -561,6 +563,12 @@ async function submit(operation,data,element) {
     case 'create_invite':
       createdInvite = result;
       return render();
+    case 'create_member_invite':
+      createdNeighborInvite = result;
+      return render();
+    case 'revoke_my_invite':
+      show('Invite withdrawn.');
+      return render();
     case 'admit':
       show('Admitted. They can now choose a neighborhood.');
       return render();
@@ -701,6 +709,22 @@ app.addEventListener('click',async (event)=>{
   } catch (error) {
     if (error?.name !== 'AbortError') show('Copy this link: '+link);
   }
+});
+app.addEventListener('click',async (event)=>{
+  const button = event.target.closest('[data-locate]');
+  if (!button) return;
+  if (!navigator.geolocation) return show('This browser can’t share a location. Try a postcard or ask neighbors to vouch.');
+  button.disabled = true;
+  try {
+    // The coordinates go to the server once to be compared with the neighborhood, and are never stored.
+    const position = await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{ timeout:15000,maximumAge:60000 }));
+    const result = await rpc('confirm_location',{ lat:position.coords.latitude,lng:position.coords.longitude });
+    show(result.ok ? 'Location checked. Neighbors see this for 30 days.' : result.message);
+    await sync();
+    await render();
+  } catch (error) {
+    show(error?.code === 1 ? 'Location is turned off for this site. You can turn it on in your browser settings.' : (error?.message || 'We couldn’t check your location.'));
+  } finally { button.disabled = false; }
 });
 app.addEventListener('change',(event)=>{
   const node = event.target.closest('form[data-action="decide_vetting"]');
